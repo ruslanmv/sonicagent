@@ -156,9 +156,9 @@ There is no separate local and hosted transcription schema.
 
 ## 5. Piper speech synthesis
 
-The Hugging Face image installs `piper-tts` 1.8.0, downloads every voice in `model_registry/voices.json` from `ruslanmv/hp-piper-voices` during the build, and sets `SONIC_TTS_ENABLED=true`. Those voice files are MIT-licensed Piper models. They are not stored in Git. A local Compose override of `SONIC_TTS_ENABLED=false` turns synthesis off even when the files are in the image.
+The Hugging Face image installs `piper-tts` 1.8.0, downloads every voice in `model_registry/voices.json` from `ruslanmv/hp-piper-voices` during the build, checks each file against the SHA-256 pinned in the registry, and sets `SONIC_TTS_ENABLED=true`. The mirror is the only source of voice files. Most voice files are MIT-licensed Piper models; Serena and Aurora and Giorgio are CC BY 4.0 and Daniela is CC BY-SA 4.0. Their credits are the registry's `attribution` and the `MODEL_CARD` beside each voice on the mirror; `catalog/README.md` lists them. They are not stored in Git. A local Compose override of `SONIC_TTS_ENABLED=false` turns synthesis off even when the files are in the image.
 
-Each locale with a female speaker has a Companion voice (slower, softer) and a Secretary voice (clearer, slightly faster). English US uses Kristin and Lessac. English UK uses Cori and Alba. Spanish (Spain) uses the female speaker of Sharvard for those two profiles, and lists the male Sharvard speaker separately. Spanish (Mexico) uses Ald. French uses Jessica and Siwis. German uses Eva K and Kerstin, which are lighter models. Italian uses Paola for both profiles, plus Riccardo, labeled male. The mirror's Portuguese voices, Edresson and Faber, are male and stay labeled male. Voice Studio shows only the voices of the selected language.
+Each locale with a female speaker has a Companion voice (slower, softer) and a Secretary voice (clearer, slightly faster). English US uses Kristin and Lessac. English UK uses Cori and Alba. Spanish (Spain) uses the female speaker of Sharvard for those two profiles, and lists the male Sharvard speaker separately. Spanish (Mexico) uses Ald. French uses Jessica and Siwis. German uses Eva K and Kerstin, which are lighter models. Italian uses Paola for both profiles; Serena (medium and high) and Aurora are listed as female speakers, Riccardo and Giorgio as male. The mirror's Portuguese voices, Edresson and Faber, are male and stay labeled male. Voice Studio shows only the voices of the selected language.
 
 `POST /v1/audio/speech` returns `audio/wav` for a catalog voice id. It returns HTTP 503 `voice_unavailable` when Piper or the voice file is missing. Text is limited by `SONIC_TTS_MAX_CHARS` (default 2000). This does not replace Piper inside the 3D Avatar Chatbot.
 
@@ -264,6 +264,7 @@ In the Space settings, add repository secrets. Do not put them in `README.md` or
 | Secret | Value |
 | --- | --- |
 | `SONIC_API_KEY` | Private random string, 24 characters or more. |
+| `SONIC_ADMIN_PASSWORD` | Optional. 16+ characters, different from the API key. Enables **Admin** in Voice Studio: sign in to check whether the key is usable and reveal it (Space secrets are write-only). Off when unset. |
 | `SONIC_ALLOWED_ORIGINS` | The Avatar origin, if a browser calls SonicAgent directly. Leave unset when only OllaBridge calls the Space. |
 
 The image already sets `SONIC_ENVIRONMENT=production` and `SONIC_AUTH_MODE=token`. An empty `SONIC_API_KEY` makes authenticated routes return 401. That is intentional. OllaBridge Cloud must store the same secret server-side. The Quest browser must never see it.

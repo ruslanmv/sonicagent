@@ -99,7 +99,7 @@ def validate(destination: Path) -> None:
     text = engine.read_text(encoding="utf-8")
     if "WhisperModel" not in text:
         raise SystemExit("staged package does not include the Whisper engine")
-    for name in ("index.html", "style.css", "app.js"):
+    for name in ("index.html", "style.css", "app.js", "admin.js"):
         if not (destination / "hf" / "ui" / name).is_file():
             raise SystemExit(f"staged Space lacks frontend {name}")
     for path in destination.rglob("*"):
