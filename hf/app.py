@@ -13,10 +13,14 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 
 from sonicagent_rt.api.app_factory import create_app
+from sonicagent_rt.api.routes.admin import router as admin_router
 from sonicagent_rt.api.routes.demo import router as demo_router
 
 app = create_app()
 app.include_router(demo_router)
+# Operator sign-in to check and reveal SONIC_API_KEY. Answers 404 unless
+# SONIC_ADMIN_PASSWORD (16+ characters) is set as a Space secret.
+app.include_router(admin_router)
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 def _prefer_route(path: str) -> None:

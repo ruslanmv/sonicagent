@@ -264,6 +264,7 @@ In the Space settings, add repository secrets. Do not put them in `README.md` or
 | Secret | Value |
 | --- | --- |
 | `SONIC_API_KEY` | Private random string, 24 characters or more. |
+| `SONIC_ADMIN_PASSWORD` | Optional. 16+ characters, different from the API key. Enables **Admin** in Voice Studio: sign in to check whether the key is usable and reveal it (Space secrets are write-only). Off when unset. |
 | `SONIC_ALLOWED_ORIGINS` | The Avatar origin, if a browser calls SonicAgent directly. Leave unset when only OllaBridge calls the Space. |
 
 The image already sets `SONIC_ENVIRONMENT=production` and `SONIC_AUTH_MODE=token`. An empty `SONIC_API_KEY` makes authenticated routes return 401. That is intentional. OllaBridge Cloud must store the same secret server-side. The Quest browser must never see it.
