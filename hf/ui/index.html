@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#0b0b17">
 <meta name="description" content="SonicAgent Voice Studio: Whisper transcription and optional Piper text-to-speech.">
 <title>SonicAgent — Voice Studio</title>
-<link rel="stylesheet" href="/ui-assets/style.css?v=7">
-<script src="/ui-assets/app.js?v=7" defer></script>
-<script src="/ui-assets/admin.js?v=7" defer></script>
+<link rel="stylesheet" href="/ui-assets/style.css?v=8">
+<script src="/ui-assets/app.js?v=8" defer></script>
+<script src="/ui-assets/admin.js?v=8" defer></script>
 </head>
 <body>
 <div class="shell">
 <header class="topbar">
   <a class="brand" href="/" aria-label="SonicAgent Home"><span class="brand-icon">≋</span><span>sonic<span class="accent">agent</span><small>VOICE STUDIO</small></span></a>
-  <nav><a href="#playground" class="current">Playground</a><a href="/docs" target="_blank" rel="noopener">API docs ↗</a><a href="https://huggingface.co/spaces/ruslanmv/SonicAgent" target="_blank" rel="noopener">Hugging Face ↗</a><button type="button" class="nav-admin" id="adminOpenBtn" hidden>Admin</button></nav>
+  <nav><a href="#playground" class="current">Playground</a><a href="/docs" target="_blank" rel="noopener">API docs ↗</a><a href="https://huggingface.co/spaces/ruslanmv/SonicAgent" target="_blank" rel="noopener">Hugging Face ↗</a><button type="button" class="nav-admin" id="adminOpenBtn">Admin</button></nav>
   <div class="connection" id="connectionChip"><span class="dot" id="connectionDot"></span><span id="connectionText">Connecting…</span></div>
 </header>
 <main id="playground">
@@ -77,6 +77,15 @@
 </div>
 <dialog id="adminDialog" class="admin-dialog" aria-labelledby="adminTitle">
   <div class="admin-head"><h2 id="adminTitle">Admin</h2><button type="button" class="quiet" id="adminCloseBtn" aria-label="Close">×</button></div>
+  <div id="adminOff" hidden>
+    <p class="admin-note">Admin sign-in is not turned on for this Space yet. The Space owner turns it on once:</p>
+    <ol class="admin-steps">
+      <li>Open the Space on Hugging Face → <b>Settings</b> → <b>Variables and secrets</b>.</li>
+      <li>Add a <b>secret</b> named <code>SONIC_ADMIN_PASSWORD</code> with a password of at least 16 characters.</li>
+      <li>Wait for the Space to restart, reload this page and press <b>Admin</b> again.</li>
+    </ol>
+    <p class="admin-note">Until then nobody can sign in, and the API key cannot be shown.</p>
+  </div>
   <form id="adminLoginForm" method="dialog">
     <p class="admin-note">Sign in with the operator password (the <code>SONIC_ADMIN_PASSWORD</code> Space secret).</p>
     <label class="field-label" for="adminPassword">ADMIN PASSWORD</label>

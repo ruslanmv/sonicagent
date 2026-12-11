@@ -97,3 +97,14 @@ def test_ui_has_admin_dialog_without_inline_secrets():
     js = (ui / "admin.js").read_text(encoding="utf-8")
     assert 'id="adminDialog"' in html and 'src="/ui-assets/admin.js' in html
     assert "innerHTML" not in js and "localStorage" not in js and "sessionStorage" not in js
+
+
+def test_admin_button_is_always_visible_and_explains_how_to_enable():
+    ui = Path(__file__).resolve().parents[1] / "ui"
+    html = (ui / "index.html").read_text(encoding="utf-8")
+    button = html[html.index('id="adminOpenBtn"') - 60 : html.index('id="adminOpenBtn"') + 40]
+    assert " hidden" not in button
+    off = html[html.index('id="adminOff"') : html.index('id="adminLoginForm"')]
+    assert "SONIC_ADMIN_PASSWORD" in off and "Variables and secrets" in off
+    js = (ui / "admin.js").read_text(encoding="utf-8")
+    assert "openBtn.hidden" not in js and "off.hidden = false" in js

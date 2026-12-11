@@ -1,13 +1,13 @@
 /* SonicAgent Voice Studio: operator sign-in to check and reveal SONIC_API_KEY.
    The session is an HttpOnly cookie set by the server; this script never stores
-   the password or the key. The Admin button appears only when the server has
-   SONIC_ADMIN_PASSWORD configured. */
+   the password or the key. The Admin button is always shown; when the server
+   has no SONIC_ADMIN_PASSWORD it explains how the owner turns sign-in on. */
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
   var dlg = $("adminDialog"), openBtn = $("adminOpenBtn");
   if (!dlg || !openBtn) return;
-  var form = $("adminLoginForm"), panel = $("adminPanel"), pwd = $("adminPassword");
+  var form = $("adminLoginForm"), panel = $("adminPanel"), pwd = $("adminPassword"), off = $("adminOff");
   var keyField = $("adminKeyValue"), state = $("adminKeyState"), problems = $("adminKeyProblems");
   var revealBtn = $("adminRevealBtn"), copyBtn = $("adminCopyBtn"), useBtn = $("adminUseBtn");
   var revealed = "";
@@ -51,13 +51,22 @@
     });
   }
   function signedIn(on, st) {
+    off.hidden = true;
     form.hidden = on;
     panel.hidden = !on;
     if (on) showStatus(st); else forget();
   }
   async function refresh() {
-    var r = await call("GET", "/admin/status");
-    if (!r.ok) return false;
+    var r;
+    try { r = await call("GET", "/admin/status"); } catch (e) { r = null; }
+    if (!r || !r.ok) {
+      // 404: sign-in is off (no SONIC_ADMIN_PASSWORD); show how to turn it on.
+      forget();
+      form.hidden = true;
+      panel.hidden = true;
+      off.hidden = false;
+      return false;
+    }
     var j = await r.json();
     signedIn(!!j.signed_in, j.api_key);
     return true;
@@ -116,5 +125,4 @@
   });
   window.addEventListener("pagehide", forget);
 
-  call("GET", "/admin/status").then(function (r) { openBtn.hidden = !r.ok; }, function () {});
 })();
