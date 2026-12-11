@@ -1,5 +1,5 @@
 name: Model registry
-on: [pull_request]
+on: pull_request
 jobs:
   scaffold:
     runs-on: ubuntu-latest
