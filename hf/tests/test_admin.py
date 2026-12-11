@@ -108,3 +108,24 @@ def test_admin_button_is_always_visible_and_explains_how_to_enable():
     assert "SONIC_ADMIN_PASSWORD" in off and "Variables and secrets" in off
     js = (ui / "admin.js").read_text(encoding="utf-8")
     assert "openBtn.hidden" not in js and "off.hidden = false" in js
+
+
+def test_sign_in_works_without_cookies_as_inside_the_hugging_face_iframe(client):
+    """In the huggingface.co page the Space is a cross-site iframe and the browser
+    drops its cookies: login said 200, then status said signed out. The page now
+    sends the in-memory session token in a header instead."""
+    r = client.post("/admin/login", json={"password": PASSWORD})
+    token = r.json()["session"]
+    client.cookies.clear()  # what the iframe's browser does
+    assert client.get("/admin/status").json()["signed_in"] is False
+    h = {admin.HEADER: token}
+    assert client.get("/admin/status", headers=h).json()["signed_in"] is True
+    rev = client.post("/admin/api-key/reveal", headers=h)
+    assert rev.status_code == 200 and rev.json()["api_key"] == KEY
+    assert client.post("/admin/api-key/reveal", headers={admin.HEADER: "forged"}).status_code == 401
+    bad = client.post("/admin/api-key/reveal", headers={**h, "sec-fetch-site": "cross-site"})
+    assert bad.status_code == 403
+    client.post("/admin/logout", headers=h)
+    assert client.post("/admin/api-key/reveal", headers=h).status_code == 401
+    js = (Path(__file__).resolve().parents[1] / "ui" / "admin.js").read_text(encoding="utf-8")
+    assert "X-Sonic-Admin-Session" in js and admin.HEADER == "X-Sonic-Admin-Session"

@@ -1,7 +1,10 @@
 /* SonicAgent Voice Studio: operator sign-in to check and reveal SONIC_API_KEY.
-   The session is an HttpOnly cookie set by the server; this script never stores
-   the password or the key. The Admin button is always shown; when the server
-   has no SONIC_ADMIN_PASSWORD it explains how the owner turns sign-in on. */
+   Sign-in gives a short session: an HttpOnly cookie on the direct hf.space page,
+   and the same token kept in this script's memory (never in storage) for the
+   Hugging Face page, which shows the Space in a cross-site iframe where cookies
+   are dropped. The Admin button is always shown; without SONIC_ADMIN_PASSWORD it
+   explains how the owner turns sign-in on. */
+
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
@@ -11,6 +14,9 @@
   var keyField = $("adminKeyValue"), state = $("adminKeyState"), problems = $("adminKeyProblems");
   var revealBtn = $("adminRevealBtn"), copyBtn = $("adminCopyBtn"), useBtn = $("adminUseBtn");
   var revealed = "";
+  // Session token kept in memory only (never in storage): inside the Hugging
+  // Face page this Space runs in a cross-site iframe where cookies are dropped.
+  var session = "";
 
   function toast(text, isError) {
     var t = $("toast");
@@ -21,6 +27,7 @@
   }
   function call(method, path, body) {
     var opts = { method: method, credentials: "same-origin", cache: "no-store", headers: {} };
+    if (session) opts.headers["X-Sonic-Admin-Session"] = session;
     if (body !== undefined) {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);
@@ -86,13 +93,15 @@
     var r = await call("POST", "/admin/login", { password: pwd.value });
     pwd.value = "";
     if (!r.ok) { toast(await detail(r), true); return; }
+    try { session = (await r.json()).session || ""; } catch (e) { session = ""; }
     await refresh();
-    toast("Signed in as admin");
+    if (form.hidden) toast("Signed in as admin");
+    else toast("Signed in, but this browser did not keep the session. Open the Space at its hf.space address.", true);
   });
   revealBtn.addEventListener("click", async function () {
     if (revealed) { forget(); return; }
     var r = await call("POST", "/admin/api-key/reveal");
-    if (r.status === 401) { signedIn(false); toast("Session expired. Sign in again.", true); return; }
+    if (r.status === 401) { session = ""; signedIn(false); toast("Session expired. Sign in again.", true); return; }
     if (!r.ok) { toast(await detail(r), true); return; }
     var j = await r.json();
     revealed = j.api_key || "";
@@ -120,6 +129,7 @@
   });
   $("adminLogoutBtn").addEventListener("click", async function () {
     await call("POST", "/admin/logout");
+    session = "";
     signedIn(false);
     toast("Signed out");
   });

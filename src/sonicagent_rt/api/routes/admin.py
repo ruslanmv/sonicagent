@@ -18,6 +18,7 @@ Safeguards:
 * The key is returned only by an explicit reveal request, with ``no-store``.
   Sign-ins, failures and reveals are logged without any secret.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict, deque
@@ -40,6 +41,11 @@ logger = logging.getLogger("sonicagent.admin")
 router = APIRouter(prefix="/admin", tags=["admin"], include_in_schema=False)
 
 COOKIE = "sonic_admin"
+# Inside the Hugging Face page the Space runs in a cross-site iframe, where
+# browsers drop or withhold its cookies. The page therefore also keeps the
+# session token in memory and sends it in this header. A custom header cannot
+# be sent cross-site without a CORS preflight, which this app never allows.
+HEADER = "X-Sonic-Admin-Session"
 MIN_PASSWORD_CHARS = 16
 NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
 
@@ -155,9 +161,13 @@ def _guard(request: Request) -> None:
             raise HTTPException(403, "Cross-origin requests are refused")
 
 
+def _session_token(request: Request) -> str | None:
+    return request.headers.get(HEADER) or request.cookies.get(COOKIE)
+
+
 def _require_session(request: Request) -> None:
     _guard(request)
-    if not sessions.valid(request.cookies.get(COOKIE)):
+    if not sessions.valid(_session_token(request)):
         raise HTTPException(401, "Sign in as admin first", headers=NO_STORE)
 
 
@@ -198,7 +208,7 @@ class SignIn(BaseModel):
 @router.get("/status")
 async def admin_status(request: Request) -> JSONResponse:
     _guard(request)
-    signed_in = sessions.valid(request.cookies.get(COOKIE))
+    signed_in = sessions.valid(_session_token(request))
     body: dict[str, object] = {"enabled": True, "signed_in": signed_in}
     if signed_in:
         settings = request.app.state.settings
@@ -220,7 +230,7 @@ async def admin_login(request: Request, body: SignIn) -> JSONResponse:
     ttl = _session_ttl()
     token = sessions.create(ttl)
     logger.info("admin signed in client=%s ttl=%ss", client, ttl)
-    response = JSONResponse({"signed_in": True, "expires_in": ttl}, headers=NO_STORE)
+    response = JSONResponse({"signed_in": True, "expires_in": ttl, "session": token}, headers=NO_STORE)
     response.set_cookie(
         COOKIE,
         token,
@@ -236,6 +246,7 @@ async def admin_login(request: Request, body: SignIn) -> JSONResponse:
 @router.post("/logout")
 async def admin_logout(request: Request) -> JSONResponse:
     _guard(request)
+    sessions.drop(request.headers.get(HEADER))
     sessions.drop(request.cookies.get(COOKIE))
     response = JSONResponse({"signed_in": False}, headers=NO_STORE)
     response.delete_cookie(COOKIE, path="/admin")
